@@ -6,7 +6,8 @@ plugins {
     application
     id("com.github.ben-manes.versions") version "0.52.0"
     id("com.dorongold.task-tree") version "4.0.1"
-    kotlin("jvm") version "2.2.0"
+    kotlin("jvm") version "2.2.20-Beta1"
+    id( "com.gradleup.shadow") version "9.0.0-rc2"
 }
 
 repositories {
@@ -22,5 +23,14 @@ kotlin {
 }
 
 application {
+//    mainClass.set("com.nurflugel.gravitydoodle.GravityDoodle")
     mainClass.set("com.nurflugel.gravitydoodle.DoodleFrame")
+    group = "com.nurflugel"
+    version = "0.0.1-SNAPSHOT"
 }
+
+//jar {
+//    manifest {
+//        attributes 'Main-Class': 'com.yourcompany.YourMainClass' // Replace with your actual main class
+//    }
+//}

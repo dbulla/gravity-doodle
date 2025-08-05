@@ -37,13 +37,14 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
     companion object {
         private const val LOCUS_POINT_RADIUS: Int = 10
         private const val MIN_LOCUS_DISTANCE: Int = 25
-        const val XOFFSET = 0 // no border offset
-        const val YOFFSET = 0
+        const val X_OFFSET = 0 // no border offset
+        const val Y_OFFSET = 0
     }
 
     fun initialize() {
         addMouseListener(this)
         addMouseMotionListener(this)
+        setFocusable(true)
     }
 
 
@@ -51,7 +52,7 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
      * Starts a background process responsible for updating and managing
      * the positions and interactions of planetary objects within the doodle panel.
      *
-     * The method utilizes a `SwingWorker` to execute calculations and UI updates
+     * The method uses a `SwingWorker` to execute calculations and UI updates
      * asynchronously. It handles the following logic:
      *
      * - Calculates interactions such as gravitational effects between planets if enabled.
@@ -199,7 +200,7 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
             e.isMetaDown    -> theFrame.invertControlPanelVisibility() // use the OS full-screen mechanism
             e.isAltDown     -> toggleWandering()
             e.isControlDown -> clear()
-            e.isShiftDown   -> removeMostRecentlyAddedPoint()
+            e.isShiftDown   -> removeClosetPoint(e)
             else            -> {
                 if (controlPanel.isAddLocusMode) {
                     println("adding point")
@@ -207,20 +208,18 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
                     addPlanet(point.getX(), point.getY())
                     initializePoints()
                 }
-                else {
-                    println("not adding point")
-                    (0..<locusList.size).forEach { determineSelectedLocusPoint(it, e.x, e.y) }
                 }
             }
+        repaint()
         }
+
+    private fun removeClosetPoint(e: MouseEvent) {
+        val locusPoint = determineSelectedLocusPoint(e.x, e.y)
+        locusPoint?.let { locusList.remove(it) }
         repaint()
     }
 
-    private fun removeMostRecentlyAddedPoint() {
-        locusList.removeLast()
-    }
-
-    private fun toggleWandering() {
+    fun toggleWandering() {
         isWandering = !isWandering
         controlPanel.setWandering(isWandering)
     }
@@ -249,52 +248,37 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
     }
 
     override fun mouseDragged(e: MouseEvent) {
-        if (controlPanel.isMoveLocusMode) {
             val x = e.x
             val y = e.y
-
-            for (i in 0..<locusList.size) {
-                determineSelectedLocusPoint(i, x, y)
+        selectedLocus = determineSelectedLocusPoint(x, y)
                 selectedLocus?.setLocation(x.toDouble(), y.toDouble())
                 repaint()
-                break
-            }
-        }
     }
 
-    private fun determineSelectedLocusPoint(i: Int, x: Int, y: Int) {
-        val locusPoint: Locus = locusList[i]
+    /** determines the closest point to the mouse cursor */
+    /** determines the closest point to the mouse cursor */
+    private fun determineSelectedLocusPoint(x: Int, y: Int): Locus? {
+        if (locusList.isEmpty()) return null
 
-        val deltaX = (locusPoint.x - x)
-        val deltaY = (locusPoint.y - y)
+        var closestLocus = locusList[0]
+        var minDistance = Double.MAX_VALUE
 
-        if (((deltaX * deltaX) + (deltaY * deltaY)) < MIN_LOCUS_DISTANCE) {
-            selectedLocus = locusPoint
-        }
-    }
-
-    /** Invoked when the mouse cursor has been moved onto a component but no buttons have been pushed.  */
-    override fun mouseMoved(e: MouseEvent) {
-        if (controlPanel.isMoveLocusMode) {
-            val x = e.x
-            val y = e.y
-
-            selectedLocus = null
-
-            for (i in 0..<locusList.size) {
-                val locusPoint: Locus = locusList[i]
+        for (locusPoint in locusList) {
                 val deltaX = (locusPoint.x - x)
                 val deltaY = (locusPoint.y - y)
+            val distance = (deltaX * deltaX) + (deltaY * deltaY)
 
-                if (((deltaX * deltaX) + (deltaY * deltaY)) < MIN_LOCUS_DISTANCE) {
-                    selectedLocus = locusPoint
-                    repaint()
-                    break
+            if (distance < minDistance) {
+                minDistance = distance
+                closestLocus = locusPoint
                 }
             }
-        }
+
+        return closestLocus
     }
 
+
+    override fun mouseMoved(e: MouseEvent) {}
     private fun drawLocusPoint(graphics2D: Graphics2D, locus: Locus, index: Int) {
         graphics2D.setPaintMode()
 
@@ -323,34 +307,26 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
         graphics2D.color = oldColor
     }
 
-    private fun getSelectedLocus(): Locus? {
-        return selectedLocus
-    }
-
-    /** Create the points around the perimeter of the drawing */
+    /** Create the points around the perimeter of the drawing that the rays will connect to */
     private fun initializePoints() {
         val useFrameBorder = controlPanel.frameBorderButton.isSelected
         sides = when {
-            useFrameBorder -> {
-                val sides0 = Side(Point(XOFFSET, YOFFSET), Point(XOFFSET + doodleWidth, YOFFSET), numPointsPerSide)
-                val sides1 = Side(Point(XOFFSET + doodleWidth, YOFFSET), Point(XOFFSET + doodleWidth, YOFFSET + doodleHeight), numPointsPerSide)
-                val sides2 = Side(Point(XOFFSET + doodleWidth, YOFFSET + doodleHeight), Point(XOFFSET, YOFFSET + doodleHeight), numPointsPerSide)
-                val sides3 = Side(Point(XOFFSET, YOFFSET + doodleHeight), Point(XOFFSET, YOFFSET), numPointsPerSide)
-                listOf(sides0, sides1, sides2, sides3)
-            }
+            useFrameBorder -> listOf(
+                Side(Point(X_OFFSET, Y_OFFSET), Point(X_OFFSET + doodleWidth, Y_OFFSET), numPointsPerSide),
+                Side(Point(X_OFFSET + doodleWidth, Y_OFFSET), Point(X_OFFSET + doodleWidth, Y_OFFSET + doodleHeight), numPointsPerSide),
+                Side(Point(X_OFFSET + doodleWidth, Y_OFFSET + doodleHeight), Point(X_OFFSET, Y_OFFSET + doodleHeight), numPointsPerSide),
+                Side(Point(X_OFFSET, Y_OFFSET + doodleHeight), Point(X_OFFSET, Y_OFFSET), numPointsPerSide)
+            )
 
-            else           -> {
-                val circularSide = CircularSide(doodleWidth * 2000.0, Point(doodleWidth / 2.0, doodleHeight / 2.0), numPointsPerSide)
-                listOf(circularSide)
-            }
+            else           -> listOf(CircularSide(doodleWidth * 2000.0, Point(doodleWidth / 2.0, doodleHeight / 2.0), numPointsPerSide))
         }
     }
 
     override fun paintComponent(g: Graphics) {
         super.paintComponent(g)
         val graphics2D = g as Graphics2D
-        doodleWidth = width - (2 * XOFFSET)
-        doodleHeight = height - (2 * YOFFSET)
+        doodleWidth = width - (2 * X_OFFSET)
+        doodleHeight = height - (2 * Y_OFFSET)
 
         // draw the background
         drawBounds(graphics2D)
@@ -365,7 +341,7 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
                 }
             }
 
-        // do this last so the XOR stuff doesn't make it look wierd
+        // do this last so the XOR stuff doesn't make it look weird
         (0..<locusList.size).forEach {
             try {
                 drawLocusPoint(graphics2D, locusList[it], it)
@@ -381,26 +357,26 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
         graphics2D.setPaintMode()
         graphics2D.color = foreground
 
-        var rectangle = Rectangle(0, 0, doodleWidth + (2 * XOFFSET), YOFFSET)
+        var rectangle = Rectangle(0, 0, doodleWidth + (2 * X_OFFSET), Y_OFFSET)
         graphics2D.fill(rectangle)
 
-        rectangle = Rectangle(doodleWidth + XOFFSET, YOFFSET, XOFFSET, doodleHeight)
+        rectangle = Rectangle(doodleWidth + X_OFFSET, Y_OFFSET, X_OFFSET, doodleHeight)
         graphics2D.fill(rectangle)
 
-        rectangle = Rectangle(0, doodleHeight + YOFFSET, doodleWidth + (2 * XOFFSET), YOFFSET)
+        rectangle = Rectangle(0, doodleHeight + Y_OFFSET, doodleWidth + (2 * X_OFFSET), Y_OFFSET)
         graphics2D.fill(rectangle)
 
-        rectangle = Rectangle(0, YOFFSET, XOFFSET, doodleHeight)
+        rectangle = Rectangle(0, Y_OFFSET, X_OFFSET, doodleHeight)
         graphics2D.fill(rectangle)
     }
 
     @Suppress("DuplicatedCode")
     private fun drawBounds(graphics2D: Graphics2D): Graphics2D {
-        var rectangle = Rectangle(0, 0, doodleWidth + (2 * XOFFSET), doodleHeight + (2 * YOFFSET))
+        var rectangle = Rectangle(0, 0, doodleWidth + (2 * X_OFFSET), doodleHeight + (2 * Y_OFFSET))
 
         graphics2D.fill(rectangle)
 
-        rectangle = Rectangle(XOFFSET, YOFFSET, doodleWidth, doodleHeight)
+        rectangle = Rectangle(X_OFFSET, Y_OFFSET, doodleWidth, doodleHeight)
 
         graphics2D.color = getBackground()
         graphics2D.fill(rectangle)
@@ -411,39 +387,9 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
     }
 
     override fun getBackground(): Color {
-        //        var background = when {
-        //            super.getBackground() == null -> Color.white
-        //            !isPrinting                   -> super.getBackground()
-        //            else                          -> Color.white
-        //        }
-        //        background = Color.red
-        //        background = rayColor
-        //        return background
-
         // actually needed because of JPanel's invocation before the class is fully instantiated
         @Suppress("UNNECESSARY_SAFE_CALL")
-        return settings?.rayColor
-               ?: Color(150, 0, 0)
-    }
-
-    /** Invoked when the mouse enters a component.  */
-    override fun mouseEntered(e: MouseEvent) {
-        // System.out.println("DoodlePanel.mouseEntered");
-    }
-
-    /** Invoked when the mouse exits a component.  */
-    override fun mouseExited(e: MouseEvent) {
-        // System.out.println("DoodlePanel.mouseExited");
-    }
-
-    /** Invoked when a mouse button has been pressed on a component.  */
-    override fun mousePressed(e: MouseEvent) {
-        // System.out.println("DoodlePanel.mousePressed");
-    }
-
-    /** Invoked when a mouse button has been released on a component.  */
-    override fun mouseReleased(e: MouseEvent) {
-        // System.out.println("DoodlePanel.mouseReleased");
+        return settings?.rayColor ?: Color(150, 0, 0)
     }
 
     fun refresh() {
@@ -466,4 +412,10 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
     fun stopWorker() {
         worker.cancel(true)
     }
+
+    override fun mouseEntered(e: MouseEvent) {}
+    override fun mouseExited(e: MouseEvent) {}
+    override fun mousePressed(e: MouseEvent) {}
+    override fun mouseReleased(e: MouseEvent) {}
+
 }

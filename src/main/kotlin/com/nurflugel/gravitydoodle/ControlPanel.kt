@@ -4,7 +4,6 @@ import java.awt.*
 import java.awt.GridBagConstraints.*
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
-import java.awt.event.KeyListener
 import java.awt.event.MouseWheelEvent
 import javax.swing.*
 import javax.swing.BorderFactory.createTitledBorder
@@ -15,7 +14,7 @@ import kotlin.system.exitProcess
 /**
  * @author Douglas Bullard
  */
-class ControlPanel(val doodleFrame: DoodleFrame, val settings: Settings) : JPanel(BorderLayout()), KeyListener {
+class ControlPanel(val doodleFrame: DoodleFrame, val settings: Settings) : JPanel(BorderLayout()) {
 
     private val addLocusPointsRadioButton = JRadioButton("Add New Locus Points")
     val frameBorderButton = JRadioButton("Frame Border")
@@ -56,10 +55,8 @@ class ControlPanel(val doodleFrame: DoodleFrame, val settings: Settings) : JPane
             println("..e.keyCode = ${e.keyCode}")
             val currentValue = numberOfRaysSpinner.value.toString().toInt()
             when (e.keyCode) {
-                // "-"
-                45 -> if (currentValue > settings.minRaysValue) setSpinnerValue(numberOfRaysSpinner.previousValue)
-                // "+"
-                61 -> if (currentValue < settings.maxRaysValue) setSpinnerValue(numberOfRaysSpinner.nextValue)
+                45 -> if (currentValue > settings.minRaysValue) setSpinnerValue(numberOfRaysSpinner.previousValue) // "-"
+                61 -> if (currentValue < settings.maxRaysValue) setSpinnerValue(numberOfRaysSpinner.nextValue)  // "+"
             }
         }
     }
@@ -73,8 +70,6 @@ class ControlPanel(val doodleFrame: DoodleFrame, val settings: Settings) : JPane
         doodlePanel = doodleFrame.doodlePanel
         add(contentPanel)
         layout = GridBagLayout()
-
-        addKeyListener(this)
 
         locusRadioButtonPanel.layout = GridLayout(3, 1)
         locusRadioButtonPanel.border = EtchedBorder()
@@ -209,23 +204,4 @@ class ControlPanel(val doodleFrame: DoodleFrame, val settings: Settings) : JPane
 
     val isAddLocusMode: Boolean
         get() = addLocusPointsRadioButton.isSelected
-
-    val isMoveLocusMode: Boolean
-        get() = moveLocusPointsRadioButton.isSelected
-
-    val isRemoveLocusMode: Boolean
-        get() = removeLocusPointsRadioButton.isSelected // End of variables declaration//GEN-END:variables
-
-    override fun keyPressed(e: KeyEvent) {
-        println(" UiManager:::key pressed: ${e.keyCode}")
-    }
-
-    override fun keyTyped(e: KeyEvent) {
-        println(" UiManager:::keyTyped: ${e.keyCode}")
-    }
-
-    override fun keyReleased(e: KeyEvent) {
-        println(" UiManager:::keyReleased: ${e.keyCode}")
-    }
-
 }
