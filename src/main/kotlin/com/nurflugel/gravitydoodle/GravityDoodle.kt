@@ -5,13 +5,15 @@ import java.awt.BorderLayout.CENTER
 import java.awt.BorderLayout.EAST
 import java.awt.GraphicsEnvironment
 import java.awt.Toolkit
+import java.awt.event.KeyEvent
+import java.awt.event.KeyListener
 import java.awt.event.WindowAdapter
 import java.awt.event.WindowEvent
 import javax.swing.JFrame
 import javax.swing.SwingUtilities
 
 /** Created by IntelliJ IDEA. User: Douglas Bullard Date: Oct 26, 2003 Time: 4:21:02 PM To change this template use Options | File Templates.  */
-class DoodleFrame : JFrame() {
+class GravityDoodle : JFrame() {
     private var controlPanel: ControlPanel
     internal var doodlePanel: DoodlePanel
     private var useFullScreenMode = false
@@ -27,13 +29,19 @@ class DoodleFrame : JFrame() {
 
         check(isFullScreenSupported) { "full screen mode not supported" }
 
-        val myWindow = owner
+//        val myWindow = owner
 
         try {
             if (useFullScreenMode) {
-                isUndecorated = isFullScreenSupported
-                isResizable = !isFullScreenSupported
-                screen.fullScreenWindow = myWindow
+                setExtendedState(MAXIMIZED_BOTH);
+//                isUndecorated = isFullScreenSupported
+//                isResizable = !isFullScreenSupported
+
+//                screen.fullScreenWindow = myWindow
+                screen.fullScreenWindow = this
+
+                setDefaultCloseOperation(EXIT_ON_CLOSE);
+//                screen.setFullScreenWindow(this);
             }
             controlPanel = ControlPanel(this, settings)
             doodlePanel = DoodlePanel(this, controlPanel, settings)
@@ -44,9 +52,9 @@ class DoodleFrame : JFrame() {
             contentPane.add(EAST, controlPanel)
 
             size = defaultScreenSize
+            controlPanel.isVisible=false
         } finally {
             isVisible = true
-            defaultScreenSize = Toolkit.getDefaultToolkit().screenSize
         }
 
         addWindowListener(object : WindowAdapter() {
@@ -59,6 +67,23 @@ class DoodleFrame : JFrame() {
                 println("windowStateChanged e = $e")
             }
         })
+
+        doodlePanel.addKeyListener(object : KeyListener {
+            override fun keyTyped(e: KeyEvent) {}
+            override fun keyReleased(e: KeyEvent) {}
+
+            override fun keyPressed(e: KeyEvent) {
+                if (e.keyCode == KeyEvent.VK_SPACE) doodlePanel.toggleWandering()
+            }
+        })
+
+        // Add cursor hiding functionality
+//        CursorHider(this)
+
+
+
+        doodlePanel.setFocusable(true)
+        doodlePanel.requestFocusInWindow()
     }
 
     fun isFullScreen(): Boolean {
@@ -78,8 +103,9 @@ class DoodleFrame : JFrame() {
         @JvmStatic
         fun main(args: Array<String>) {
             SwingUtilities.invokeLater {
-                val doodleFrame = DoodleFrame()
+                val doodleFrame = GravityDoodle()
                 doodleFrame.isVisible = true
+
             }
         }
     }

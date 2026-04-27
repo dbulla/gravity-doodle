@@ -11,16 +11,18 @@ import java.awt.geom.GeneralPath
 import java.awt.print.PageFormat
 import java.awt.print.Printable
 import java.awt.print.PrinterException
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import javax.swing.JPanel
 import javax.swing.SwingWorker
 import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
-class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val settings: Settings) : JPanel(true), MouseListener, MouseMotionListener, Printable {
+class DoodlePanel(val theFrame: GravityDoodle, val controlPanel: ControlPanel, val settings: Settings) : JPanel(true), MouseListener, MouseMotionListener, Printable {
     private var doodleWidth = 0
     private var doodleHeight = 0
     private var numPointsPerSide: Int = settings.initialRaysValue
@@ -47,6 +49,7 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
         setFocusable(true)
     }
 
+    val scheduler: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
 
     /**
      * Starts a background process responsible for updating and managing
@@ -71,14 +74,23 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
             override fun doInBackground(): String {
                 println("Starting doInBackground")
                 try {
-                    val start = Clock.System.now()
-                    var count = 0
+                    scheduler.scheduleAtFixedRate(
+                        { repaint() },
+                        0L,
+                        1000L / 30,
+                        TimeUnit.MILLISECONDS
+                    )
+
+//                    val start = Clock.System.now()
+
+//                    var count = 0
                     while (isWandering) {
                         if (locusList.isNotEmpty()) {
                             // Create a synchronized copy for iteration
-                            val locusListCopy = synchronized(locusList) {
+//                            val locusListCopy = synchronized(locusList) {
+                            val locusListCopy =
                                 locusList.toList()
-                            }
+
 
                             val locusRange: IntRange = when {
                                 settings.planetsInteractWithEachOther -> locusListCopy.indices
@@ -93,7 +105,7 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
                             }
 
                             // Update positions
-                            synchronized(locusList) {
+//                            synchronized(locusList) {
                                 try {
                                     locusList.forEachIndexed { i, locus ->
                                         if (i > 0 || !settings.firstPointIsSun) {
@@ -105,11 +117,11 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
                                     }
                                 } catch (e: Exception) {
                                 }
-                            }
+//                            }
 
                             // Remove points outside the screen
                             if (!settings.planetsBounce) {
-                                synchronized(locusList) {
+//                                synchronized(locusList) {
                                     locusList = locusList
                                         .filter {
                                             (it.x > 0) && (it.x < doodleWidth) &&
@@ -117,14 +129,14 @@ class DoodlePanel(val theFrame: DoodleFrame, val controlPanel: ControlPanel, val
                                         }
                                         .toMutableList()
                                 }
-                            }
+//                            }
                         }
-                        repaint()
-                        count++
+//                        repaint()
+//                        count++
                     }
-                    val end = Clock.System.now()
-                    val duration: Duration = end - start
-                    println("Processed " + count + " frames in " + duration.inWholeMilliseconds + " ms = " + (count.toDouble() / duration.inWholeMilliseconds.toDouble()) + " frame/ms")
+//                    val end = Clock.System.now()
+//                    val duration: Duration = end - start
+//                    println("Processed " + count + " frames in " + duration.inWholeMilliseconds + " ms = " + (count.toDouble() / duration.inWholeMilliseconds.toDouble()) + " frame/ms")
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }

@@ -6,8 +6,6 @@ import java.util.prefs.Preferences
 import kotlin.random.Random
 
 class Settings {
-
-
     var planetsBounce = true
     val bigPlanetaryMass = 1e14
     val regularPlanetaryMass = 1e12

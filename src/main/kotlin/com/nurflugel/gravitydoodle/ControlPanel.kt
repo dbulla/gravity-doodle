@@ -14,7 +14,7 @@ import kotlin.system.exitProcess
 /**
  * @author Douglas Bullard
  */
-class ControlPanel(val doodleFrame: DoodleFrame, val settings: Settings) : JPanel(BorderLayout()) {
+class ControlPanel(val doodleFrame: GravityDoodle, val settings: Settings) : JPanel(BorderLayout()) {
 
     private val addLocusPointsRadioButton = JRadioButton("Add New Locus Points")
     val frameBorderButton = JRadioButton("Frame Border")
